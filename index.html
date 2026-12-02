@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>E-Invoice Mint by ShipFlow — Bulk XRechnung, ZUGFeRD, Factur-X &amp; UBL to Excel</title>
+  <link rel="icon" type="image/svg+xml" href="./assets/logo.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script>
+    if (window.pdfjsLib) {
+      window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+  </script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand-group">
+        <img src="./assets/logo.svg" alt="E-Invoice Mint Logo" class="brand-logo" />
+        <div>
+          <div class="brand-title-row" dir="ltr">
+            <span class="brand-name">E-Invoice Mint</span>
+            <span class="brand-by">by ShipFlow</span>
+          </div>
+          <div class="brand-sub" data-i18n="brand_sub">Bulk XRechnung, ZUGFeRD, Factur-X &amp; UBL to Excel &mdash; 100% Local</div>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button id="openPrivacyBtn" class="privacy-badge" data-i18n-tip="tip_privacy">
+          <span class="dot-live"></span> <span data-i18n="privacy_btn">Private: 0 Bytes Uploaded (Verify)</span>
+        </button>
+        <select id="langSelect" class="select select-lang" aria-label="Language">
+          <option value="en">EN</option>
+          <option value="de">DE</option>
+          <option value="fr">FR</option>
+          <option value="es">ES</option>
+          <option value="ar">AR (العربية)</option>
+        </select>
+        <span id="planPill" class="plan-pill plan-free" data-i18n="plan_free">Free: 10 Files</span>
+        <button id="openLicenseBtn" class="btn btn-accent btn-sm" data-i18n="unlock_pro">Unlock Pro (€59)</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Dropzone -->
+    <section class="upload-card" id="dropzone">
+      <input type="file" id="fileInput" accept=".xml,application/xml,text/xml,.pdf,application/pdf" multiple hidden />
+      <div class="upload-icon">XML / PDF</div>
+      <h1 data-i18n="drop_title">Drop in 500 e-invoices, get a clean Excel file.</h1>
+      <p class="upload-sub" data-i18n="drop_sub">
+        Reads XRechnung, ZUGFeRD / Factur-X (XML &amp; PDF), and UBL 2.1 locally in your browser &mdash; nothing gets uploaded.
+      </p>
+      <div class="upload-cta-row">
+        <button id="browseBtn" class="btn btn-primary btn-sm" data-i18n="select_files">Select E-Invoice Files</button>
+        <button id="demoBtn" class="btn btn-ghost btn-sm" data-i18n="load_sample">Load Sample Batch (4)</button>
+      </div>
+      <div class="trust-strip">
+        <span data-i18n="trust_1">0 Bytes Uploaded to Any Server</span>
+        <span data-i18n="trust_2">Flags Duplicates, Missing Fields &amp; Math Errors</span>
+        <span data-i18n="trust_3">Free up to 10 Files / Unlimited €59 Once</span>
+      </div>
+      <div id="fileChips" class="file-chips"></div>
+      <div id="parseStatus" class="parse-status"></div>
+    </section>
+
+    <!-- 5 KPI Cards -->
+    <section class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label" data-i18n="kpi_count">INVOICES</div>
+        <div class="kpi-value" id="kpiCount">0</div>
+        <div class="kpi-sub" id="kpiFiles">0 files loaded</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label" data-i18n="kpi_net">TOTAL NET</div>
+        <div class="kpi-value" id="kpiNet">€0.00</div>
+        <div class="kpi-sub" data-i18n="kpi_net_sub">Tax-exclusive subtotal</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label" data-i18n="kpi_vat">TOTAL VAT</div>
+        <div class="kpi-value" id="kpiVat">€0.00</div>
+        <div class="kpi-sub" data-i18n="kpi_vat_sub">Combined tax amount</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label" data-i18n="kpi_gross">TOTAL GROSS</div>
+        <div class="kpi-value kpi-pos" id="kpiGross">€0.00</div>
+        <div class="kpi-sub" data-i18n="kpi_gross_sub">Payable invoice total</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label" data-i18n="kpi_flags">AUDIT FLAGS</div>
+        <div class="kpi-value kpi-warn" id="kpiFlags">0</div>
+        <div class="kpi-sub" data-i18n="kpi_flags_sub">Duplicates / Missing / Math</div>
+      </div>
+    </section>
+
+    <!-- Toolbar & Exports -->
+    <section class="toolbar">
+      <div class="filters">
+        <input type="text" id="searchInput" class="input" data-i18n-placeholder="search_ph" placeholder="Search supplier, invoice #, VAT ID..." />
+        <select id="formatFilter" class="select">
+          <option value="ALL" data-i18n="fmt_all">All Formats</option>
+          <option value="UBL">UBL / XRechnung UBL</option>
+          <option value="CII">ZUGFeRD / XRechnung CII</option>
+          <option value="PDF">Factur-X / ZUGFeRD PDF</option>
+        </select>
+        <select id="statusFilter" class="select">
+          <option value="ALL" data-i18n="st_all">All Statuses</option>
+          <option value="OK" data-i18n="st_ok">Clean OK Only</option>
+          <option value="FLAGGED" data-i18n="st_flagged">Flagged Issues Only</option>
+        </select>
+        <button id="clearAllBtn" class="btn btn-danger-ghost btn-sm" data-i18n="wipe_btn">Wipe Session</button>
+      </div>
+
+      <div class="exports-row">
+        <span class="export-label" data-i18n="export_lbl">Export:</span>
+        <button id="exportXlsxBtn" class="btn btn-primary btn-sm" data-i18n="export_xlsx">Excel (.xlsx)</button>
+        <button id="exportCsvBtn" class="btn btn-secondary btn-sm" data-i18n="export_csv">Clean CSV</button>
+        <button id="exportAccCsvBtn" class="btn btn-secondary btn-sm" data-i18n="export_acc">Accounting CSV</button>
+        <button id="exportJsonBtn" class="btn btn-secondary btn-sm">JSON</button>
+      </div>
+    </section>
+
+    <!-- Invoice Table -->
+    <section class="table-card">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th data-i18n="th_status">Status</th>
+              <th data-i18n="th_file">File</th>
+              <th data-i18n="th_format">Format</th>
+              <th data-i18n="th_supplier">Supplier</th>
+              <th data-i18n="th_vatid">VAT ID</th>
+              <th data-i18n="th_invno">Invoice #</th>
+              <th data-i18n="th_date">Issue Date</th>
+              <th data-i18n="th_due">Due Date</th>
+              <th data-i18n="th_curr">Curr</th>
+              <th class="num" data-i18n="th_net">Net</th>
+              <th class="num" data-i18n="th_vat">VAT</th>
+              <th class="num" data-i18n="th_gross">Gross</th>
+              <th data-i18n="th_flags">Audit Flags</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="txBody">
+            <tr class="empty-row">
+              <td colspan="14" data-i18n="empty_msg">Drop XRechnung, ZUGFeRD, Factur-X, or UBL files above or click Load Sample Batch.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer class="app-footer">
+    <div class="footer-inner">
+      <span data-i18n="footer_text">Built by ShipFlow &mdash; Private Financial &amp; Compliance Tools</span>
+      <div class="footer-links">
+        <a href="https://shipflowlab.com" target="_blank" rel="noopener noreferrer">ShipFlow Lab</a>
+        <a href="https://shipflow.gumroad.com" target="_blank" rel="noopener noreferrer">ShipFlow Store</a>
+        <a href="https://x.com/shipflowlab" target="_blank" rel="noopener noreferrer">X (@shipflowlab)</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Privacy Modal -->
+  <div id="privacyModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 data-i18n="priv_title">100% Local Processing &mdash; Zero Uploads</h2>
+        <button id="closePrivacyBtn" class="icon-btn" aria-label="Close">&times;</button>
+      </div>
+      <p class="modal-desc" data-i18n="priv_desc">
+        E-invoices contain supplier pricing, VAT IDs, and IBANs. E-Invoice Mint parses every XML and embedded PDF attachment strictly inside your browser RAM.
+      </p>
+      <ul class="modal-list">
+        <li data-i18n="priv_b1">Zero Server Storage: 0 bytes ever leave your device.</li>
+        <li data-i18n="priv_b2">Works Offline: Load the page, disconnect Wi-Fi, and drop 500 files.</li>
+        <li data-i18n="priv_b3">Instant Wipe: Close the tab or click Wipe Session to clear memory.</li>
+      </ul>
+      <div class="modal-footer">
+        <button id="privacyOkBtn" class="btn btn-primary" data-i18n="priv_ok">Got It</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pro License Modal -->
+  <div id="licenseModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 data-i18n="pro_title">Unlock E-Invoice Mint Pro (€59 One-Time)</h2>
+        <button id="closeModalBtn" class="icon-btn" aria-label="Close">&times;</button>
+      </div>
+      <p class="modal-desc" data-i18n="pro_desc">
+        Free plan processes up to 10 e-invoices at once. Pro unlocks unlimited bulk batches (500+ files) forever:
+      </p>
+      <ul class="modal-list">
+        <li data-i18n="pro_b1">Unlimited e-invoice batch processing (500+ XML &amp; PDF files)</li>
+        <li data-i18n="pro_b2">Multi-sheet Excel (.xlsx) with Invoices, Audit Issues &amp; Supplier Summary</li>
+        <li data-i18n="pro_b3">Clean CSV, Accounting CSV &amp; JSON exports</li>
+        <li data-i18n="pro_b4">One-time €59 lifetime license &mdash; zero subscriptions</li>
+      </ul>
+      <div class="license-form">
+        <label for="licenseKeyInput" data-i18n="pro_key_lbl">Gumroad License Key</label>
+        <div class="license-input-row">
+          <input type="text" id="licenseKeyInput" class="input" placeholder="XXXXXXXX-XXXXXXXX-XXXXXXXX-XXXXXXXX" />
+          <button id="verifyKeyBtn" class="btn btn-primary" data-i18n="pro_activate">Activate</button>
+        </div>
+        <div id="licenseMsg" class="license-msg"></div>
+      </div>
+      <div class="modal-footer">
+        <a id="buyProLink" href="https://shipflow.gumroad.com/l/einvoice-mint-pro" target="_blank" rel="noopener noreferrer" class="btn btn-accent" data-i18n="pro_buy">
+          Get Pro License (€59)
+        </a>
+        <button id="deactivateBtn" class="btn btn-ghost btn-sm hidden" data-i18n="pro_deactivate">Deactivate Key</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="./i18n.js"></script>
+  <script src="./parser.js"></script>
+  <script src="./exporter.js"></script>
+  <script src="./license.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
