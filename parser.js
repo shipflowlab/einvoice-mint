@@ -357,10 +357,10 @@
       vat = Number((gross - net).toFixed(2));
     }
 
-    if (gross === null && net === null) {
+    if (gross === null) {
       let maxAmt = null;
       for (const line of cleanLines) {
-        if (/\btotal\b/i.test(line)) {
+        if (/\btotal\b/i.test(line) && !/(?:sous[\s-]*total|subtotal|total\s*(?:ht|hors\s*taxe|net|netto))/i.test(line)) {
           const amounts = extractAmountsFromLine(line);
           if (amounts.length > 0) {
             const v = amounts[amounts.length - 1];
@@ -369,6 +369,7 @@
         }
       }
       if (maxAmt !== null) gross = maxAmt;
+      else if (net !== null && vat === null) gross = net;
     }
 
     return {
