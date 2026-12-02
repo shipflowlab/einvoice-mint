@@ -44,6 +44,21 @@
     }
   }
 
+  function escapeHtml(s) {
+    return String(s || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function renderCell(text) {
+    const val = String(text || '').trim();
+    if (!val) return '—';
+    const esc = escapeHtml(val);
+    return `<span class="cell-wrap"><span class="cell-text">${esc}</span><span class="cell-popover">${esc}</span></span>`;
+  }
+
   function formatMoney(n, curr = 'EUR') {
     if (n === null || n === undefined) return '—';
     const map = { USD: '$', CAD: '$', AUD: '$', GBP: '£', CHF: 'CHF ', AED: 'AED ', SAR: 'SAR ', EUR: '€' };
@@ -137,11 +152,11 @@
 
       tr.innerHTML = `
         <td>${statusBadge}</td>
-        <td>${r.file}</td>
-        <td>${r.format}</td>
-        <td>${r.supplier || '—'}</td>
-        <td>${r.vatId || '—'}</td>
-        <td>${r.invoiceNumber || '—'}</td>
+        <td>${renderCell(r.file)}</td>
+        <td>${escapeHtml(r.format)}</td>
+        <td>${renderCell(r.supplier)}</td>
+        <td>${renderCell(r.vatId)}</td>
+        <td>${renderCell(r.invoiceNumber)}</td>
         <td>${r.issueDate || '—'}</td>
         <td>${r.dueDate || '—'}</td>
         <td>${r.currency || 'EUR'}</td>

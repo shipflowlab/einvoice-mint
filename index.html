@@ -103,26 +103,26 @@
     <section class="toolbar">
       <div class="filters">
         <input type="text" id="searchInput" class="input" data-i18n-placeholder="search_ph" placeholder="Search supplier, invoice #, VAT ID..." />
-        <select id="formatFilter" class="select">
+        <select id="formatFilter" class="select" data-i18n-tip="tip_format">
           <option value="ALL" data-i18n="fmt_all">All Formats</option>
           <option value="UBL">UBL / XRechnung UBL</option>
           <option value="CII">ZUGFeRD / XRechnung CII</option>
           <option value="PDF">Factur-X / ZUGFeRD PDF</option>
         </select>
-        <select id="statusFilter" class="select">
+        <select id="statusFilter" class="select" data-i18n-tip="tip_status">
           <option value="ALL" data-i18n="st_all">All Statuses</option>
           <option value="OK" data-i18n="st_ok">Clean OK Only</option>
           <option value="FLAGGED" data-i18n="st_flagged">Flagged Issues Only</option>
         </select>
-        <button id="clearAllBtn" class="btn btn-danger-ghost btn-sm" data-i18n="wipe_btn">Wipe Session</button>
+        <button id="clearAllBtn" class="btn btn-danger-ghost btn-sm" data-i18n="wipe_btn" data-i18n-tip="tip_wipe">Wipe Session</button>
       </div>
 
       <div class="exports-row">
         <span class="export-label" data-i18n="export_lbl">Export:</span>
-        <button id="exportXlsxBtn" class="btn btn-primary btn-sm" data-i18n="export_xlsx">Excel (.xlsx)</button>
-        <button id="exportCsvBtn" class="btn btn-secondary btn-sm" data-i18n="export_csv">Clean CSV</button>
-        <button id="exportAccCsvBtn" class="btn btn-secondary btn-sm" data-i18n="export_acc">Accounting CSV</button>
-        <button id="exportJsonBtn" class="btn btn-secondary btn-sm">JSON</button>
+        <button id="exportXlsxBtn" class="btn btn-primary btn-sm" data-i18n="export_xlsx" data-i18n-tip="tip_xlsx">Excel (.xlsx)</button>
+        <button id="exportCsvBtn" class="btn btn-secondary btn-sm" data-i18n="export_csv" data-i18n-tip="tip_csv">Clean CSV</button>
+        <button id="exportAccCsvBtn" class="btn btn-secondary btn-sm" data-i18n="export_acc" data-i18n-tip="tip_acc">Accounting CSV</button>
+        <button id="exportJsonBtn" class="btn btn-secondary btn-sm" data-i18n-tip="tip_json">JSON</button>
       </div>
     </section>
 

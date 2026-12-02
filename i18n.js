@@ -83,6 +83,13 @@
       sample_msg: 'Loaded {n} sample e-invoices locally (including 1 duplicate & 1 VAT math mismatch).',
       wiped_msg: 'Session memory cleared.',
       verifying_msg: 'Verifying license key...',
+      tip_format: 'Filter by invoice standard (UBL, CII, or PDF).',
+      tip_status: 'Show all invoices, clean OK only, or flagged issues.',
+      tip_wipe: 'Clear all loaded invoices from browser RAM immediately.',
+      tip_xlsx: 'Download multi-sheet Excel (.xlsx) with Invoices, Audit Issues & Supplier Summary.',
+      tip_csv: 'Download a clean, flat CSV spreadsheet of filtered invoices.',
+      tip_acc: 'Download accounting-ready CSV (Date, Supplier, VAT ID, Net, Tax, Gross).',
+      tip_json: 'Download structured JSON for developers and APIs.',
     },
     de: {
       brand_sub: 'Massen-Konverter für XRechnung, ZUGFeRD, Factur-X & UBL — 100% Lokal',
@@ -163,6 +170,13 @@
       sample_msg: '{n} Beispiel-E-Rechnungen lokal geladen (inkl. 1 Duplikat & 1 MwSt-Rechenfehler).',
       wiped_msg: 'Sitzungsspeicher geleert.',
       verifying_msg: 'Prüfe Lizenzschlüssel...',
+      tip_format: 'Nach Rechnungsformat filtern (UBL, CII oder PDF).',
+      tip_status: 'Alle Rechnungen, nur fehlerfreie oder nur markierte anzeigen.',
+      tip_wipe: 'Alle geladenen Rechnungen sofort aus dem Browser-RAM löschen.',
+      tip_xlsx: 'Mehrblatt-Excel (.xlsx) mit Rechnungen, Prüfhinweisen & Lieferantensumme.',
+      tip_csv: 'Saubere CSV-Tabelle der gefilterten Rechnungen herunterladen.',
+      tip_acc: 'Buchhaltungsfertige CSV herunterladen (Datum, Lieferant, USt-IdNr., Netto, MwSt., Brutto).',
+      tip_json: 'Strukturiertes JSON für Entwickler & APIs herunterladen.',
     },
     fr: {
       brand_sub: 'Convertisseur en masse Factur-X, ZUGFeRD, XRechnung & UBL vers Excel — 100% local',
@@ -243,6 +257,13 @@
       sample_msg: '{n} factures exemples chargées (dont 1 doublon et 1 erreur de TVA).',
       wiped_msg: 'Mémoire de session effacée.',
       verifying_msg: 'Vérification de la licence...',
+      tip_format: 'Filtrer par format de facture (UBL, CII ou PDF).',
+      tip_status: 'Afficher toutes les factures, valides ou signalées.',
+      tip_wipe: 'Effacer immédiatement toutes les factures de la mémoire.',
+      tip_xlsx: 'Télécharger Excel multi-feuilles (.xlsx) avec Factures, Alertes & Fournisseurs.',
+      tip_csv: 'Télécharger un CSV propre des factures filtrées.',
+      tip_acc: 'Télécharger un CSV comptable (Date, Fournisseur, TVA, HT, Taxes, TTC).',
+      tip_json: 'Télécharger un fichier JSON structuré pour développeurs et API.',
     },
     es: {
       brand_sub: 'Conversor masivo XRechnung, ZUGFeRD, Factur-X y UBL a Excel — 100% Local',
@@ -323,6 +344,13 @@
       sample_msg: '{n} facturas de ejemplo cargadas (1 duplicada y 1 error de IVA).',
       wiped_msg: 'Memoria de sesión borrada.',
       verifying_msg: 'Verificando licencia...',
+      tip_format: 'Filtrar por formato de factura (UBL, CII o PDF).',
+      tip_status: 'Mostrar todas las facturas, solo correctas o con alertas.',
+      tip_wipe: 'Borrar todas las facturas de la memoria del navegador.',
+      tip_xlsx: 'Descargar Excel multi-hoja (.xlsx) con Facturas, Alertas y Proveedores.',
+      tip_csv: 'Descargar un CSV limpio de las facturas filtradas.',
+      tip_acc: 'Descargar CSV contable (Fecha, Proveedor, NIF/IVA, Base, Impuestos, Total).',
+      tip_json: 'Descargar JSON estructurado para desarrolladores y APIs.',
     },
     ar: {
       brand_sub: 'محول الفواتير الإلكترونية XRechnung و ZUGFeRD و Factur-X و UBL إلى Excel — محلياً 100%',
@@ -403,6 +431,13 @@
       sample_msg: 'تم تحميل {n} فواتير تجريبية (تتضمن فاتورة مكررة وخطأ ضريبي).',
       wiped_msg: 'تم مسح ذاكرة الجلسة.',
       verifying_msg: 'جارٍ التحقق من المفتاح...',
+      tip_format: 'تصفية حسب نوع الفاتورة (UBL أو CII أو PDF).',
+      tip_status: 'عرض جميع الفواتير أو السليمة فقط أو التنبيهات.',
+      tip_wipe: 'مسح جميع الفواتير فوراً من ذاكرة المتصفح.',
+      tip_xlsx: 'تنزيل ملف Excel متعدد الأوراق (الفواتير والتنبيهات وملخص الموردين).',
+      tip_csv: 'تنزيل ملف CSV نظيف للفواتير المصفاة.',
+      tip_acc: 'تنزيل ملف CSV محاسبي جاهز للاستيراد.',
+      tip_json: 'تنزيل بيانات JSON منظمة للمطورين وواجهات البرمجة.',
     },
   };
 
@@ -434,6 +469,10 @@
     document.querySelectorAll('[data-i18n-placeholder]').forEach((el) => {
       const k = el.getAttribute('data-i18n-placeholder');
       if (k) el.setAttribute('placeholder', t(k, code));
+    });
+    document.querySelectorAll('[data-i18n-tip]').forEach((el) => {
+      const k = el.getAttribute('data-i18n-tip');
+      if (k) el.setAttribute('data-tip', t(k, code));
     });
   }
 

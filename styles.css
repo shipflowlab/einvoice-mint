@@ -329,6 +329,83 @@ th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
 html[dir="rtl"] th, html[dir="rtl"] td { text-align: right; }
 html[dir="rtl"] th.num, html[dir="rtl"] td.num { text-align: left; }
 
+/* Hover Tooltips */
+[data-tip] {
+  position: relative;
+}
+[data-tip]::after {
+  content: attr(data-tip);
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%) translateY(4px);
+  background: var(--pine);
+  color: #ffffff;
+  font-size: 0.72rem;
+  font-weight: 500;
+  line-height: 1.35;
+  padding: 6px 10px;
+  border-radius: 7px;
+  white-space: normal;
+  width: max-content;
+  max-width: 240px;
+  text-align: center;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.22);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s ease, transform 0.15s ease;
+  z-index: 60;
+}
+[data-tip]:hover::after {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+.topbar [data-tip]::after {
+  bottom: auto;
+  top: calc(100% + 8px);
+}
+
+/* Full-Text Cell Hover Popover */
+.cell-wrap {
+  position: relative;
+  display: inline-block;
+  max-width: 170px;
+  vertical-align: middle;
+}
+.cell-text {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cell-popover {
+  display: none;
+  position: absolute;
+  left: 0;
+  top: calc(100% + 4px);
+  background: var(--pine);
+  color: #ffffff;
+  font-size: 0.76rem;
+  font-weight: 500;
+  line-height: 1.4;
+  padding: 7px 10px;
+  border-radius: 8px;
+  white-space: normal;
+  word-break: break-word;
+  min-width: 200px;
+  max-width: 340px;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.28);
+  z-index: 70;
+  pointer-events: none;
+}
+.cell-wrap:hover .cell-popover {
+  display: block;
+}
+html[dir="rtl"] .cell-popover {
+  left: auto;
+  right: 0;
+}
+
 @media (max-width: 960px) {
   .kpi-grid { grid-template-columns: repeat(2, 1fr); }
 }
