@@ -259,7 +259,10 @@
 
     // Currency
     let currency = 'EUR';
-    if (/\bCAD\b|\bTPS\b|\bTVQ\b|\bGST\/HST\b|\bQuebec\b|\bMontr[eé]al\b/i.test(fullText)) currency = 'CAD';
+    if (/\bAED\b|د\.إ|\bUAE\b|\bDubai\b|\bAbu\s*Dhabi\b/i.test(fullText)) currency = 'AED';
+    else if (/\bSAR\b|ر\.س|\bZATCA\b|\bSaudi\b|\bRiyadh\b|\bJeddah\b/i.test(fullText)) currency = 'SAR';
+    else if (/\bCAD\b|\bTPS\b|\bTVQ\b|\bGST\/HST\b|\bQuebec\b|\bMontr[eé]al\b/i.test(fullText)) currency = 'CAD';
+    else if (/\bAUD\b|\bA\$|\bABN\b/i.test(fullText)) currency = 'AUD';
     else if (/\bUSD\b|\bUS\$/i.test(fullText)) currency = 'USD';
     else if (/\bGBP\b|£/i.test(fullText)) currency = 'GBP';
     else if (/\bCHF\b/i.test(fullText)) currency = 'CHF';
@@ -300,8 +303,10 @@
     // VAT / Tax ID
     let vatId = '';
     const euVat = fullText.match(/\b((?:DE|FR|BE|NL|ES|IT|AT|PT|LU|IE|PL|SE|DK|FI|GB)[A-Z0-9]{7,13})\b/);
+    const trnMatch = fullText.match(/\b(?:TRN|VAT\s*(?:No\.?|Number|#)|الرقم\s*الضريبي)\s*[:#]?\s*(\d{15})\b/i);
     const tpsMatch = fullText.match(/\b(?:TPS|GST|HST|TVQ|QST|NEQ)\s*(?:N[°o]?|#|:)?\s*([0-9]{6,12}(?:\s*(?:RT|TQ)\s*[0-9]{4})?)/i);
     if (euVat) vatId = euVat[1];
+    else if (trnMatch) vatId = trnMatch[1];
     else if (tpsMatch) vatId = tpsMatch[1].replace(/\s+/g, '');
 
     // Supplier (first clean company header line)
@@ -369,7 +374,7 @@
     return {
       id: `${fileName}-${Math.random().toString(36).slice(2, 8)}`,
       file: fileName,
-      format: 'PDF',
+      format: 'PDF (Text)',
       supplier,
       vatId,
       invoiceNumber,
@@ -379,7 +384,7 @@
       net,
       vat,
       gross,
-      flags: ['NO_XML'],
+      flags: (gross === null && !supplier) ? ['NO_XML'] : [],
     };
   }
 
@@ -397,7 +402,7 @@
         keys.find((k) => /\.xml$/i.test(k));
       if (xmlKey && attachments[xmlKey]?.content) {
         const xmlText = new TextDecoder('utf-8').decode(attachments[xmlKey].content);
-        return parseXmlString(xmlText, file.name, 'PDF');
+        return parseXmlString(xmlText, file.name, 'PDF (XML)');
       }
     }
     const lines = await extractPdfTextLines(pdf);
@@ -420,7 +425,9 @@
       if (r.flags && r.flags.includes('NO_XML')) {
         flags.push('NO_XML');
       }
-      if (!r.supplier || !r.invoiceNumber || !r.issueDate || !r.vatId || r.gross === null) {
+      const isPdfText = r.format === 'PDF (Text)';
+      const missingCore = !r.supplier || !r.invoiceNumber || r.gross === null;
+      if (missingCore || (!isPdfText && (!r.issueDate || !r.vatId))) {
         flags.push('MISSING');
       }
       if (r.net !== null && r.vat !== null && r.gross !== null) {

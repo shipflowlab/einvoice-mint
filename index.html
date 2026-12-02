@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>E-Invoice Mint by ShipFlow — Bulk XRechnung, ZUGFeRD, Factur-X &amp; UBL to Excel</title>
+  <title>E-Invoice Mint by ShipFlow — Bulk PDF Invoices, XRechnung, ZUGFeRD, Factur-X &amp; UBL to Excel</title>
   <link rel="icon" type="image/svg+xml" href="./assets/logo.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -27,7 +27,7 @@
             <span class="brand-name">E-Invoice Mint</span>
             <span class="brand-by">by ShipFlow</span>
           </div>
-          <div class="brand-sub" data-i18n="brand_sub">Bulk XRechnung, ZUGFeRD, Factur-X &amp; UBL to Excel &mdash; 100% Local</div>
+          <div class="brand-sub" data-i18n="brand_sub">Bulk PDF Invoices, XRechnung, ZUGFeRD, Factur-X &amp; UBL to Excel &mdash; 100% Local</div>
         </div>
       </div>
 
@@ -43,7 +43,7 @@
           <option value="ar">AR (العربية)</option>
         </select>
         <span id="planPill" class="plan-pill plan-free" data-i18n="plan_free">Free: 10 Files</span>
-        <button id="openLicenseBtn" class="btn btn-accent btn-sm" data-i18n="unlock_pro">Unlock Pro (€59)</button>
+        <button id="openLicenseBtn" class="btn btn-accent btn-sm" data-i18n="unlock_pro">Unlock Pro ($59)</button>
       </div>
     </div>
   </header>
@@ -64,7 +64,7 @@
       <div class="trust-strip">
         <span data-i18n="trust_1">0 Bytes Uploaded to Any Server</span>
         <span data-i18n="trust_2">Flags Duplicates, Missing Fields &amp; Math Errors</span>
-        <span data-i18n="trust_3">Free up to 10 Files / Unlimited €59 Once</span>
+        <span data-i18n="trust_3">Free up to 10 Files / Unlimited $59 Once</span>
       </div>
       <div id="fileChips" class="file-chips"></div>
       <div id="parseStatus" class="parse-status"></div>
@@ -194,7 +194,7 @@
   <div id="licenseModal" class="modal-backdrop hidden">
     <div class="modal-card">
       <div class="modal-head">
-        <h2 data-i18n="pro_title">Unlock E-Invoice Mint Pro (€59 One-Time)</h2>
+        <h2 data-i18n="pro_title">Unlock E-Invoice Mint Pro ($59 One-Time)</h2>
         <button id="closeModalBtn" class="icon-btn" aria-label="Close">&times;</button>
       </div>
       <p class="modal-desc" data-i18n="pro_desc">
@@ -204,7 +204,7 @@
         <li data-i18n="pro_b1">Unlimited e-invoice batch processing (500+ XML &amp; PDF files)</li>
         <li data-i18n="pro_b2">Multi-sheet Excel (.xlsx) with Invoices, Audit Issues &amp; Supplier Summary</li>
         <li data-i18n="pro_b3">Clean CSV, Accounting CSV &amp; JSON exports</li>
-        <li data-i18n="pro_b4">One-time €59 lifetime license &mdash; zero subscriptions</li>
+        <li data-i18n="pro_b4">One-time $59 lifetime license &mdash; zero subscriptions</li>
       </ul>
       <div class="license-form">
         <label for="licenseKeyInput" data-i18n="pro_key_lbl">Gumroad License Key</label>
@@ -216,7 +216,7 @@
       </div>
       <div class="modal-footer">
         <a id="buyProLink" href="https://shipflow.gumroad.com/l/einvoice-mint-pro" target="_blank" rel="noopener noreferrer" class="btn btn-accent" data-i18n="pro_buy">
-          Get Pro License (€59)
+          Get Pro License ($59)
         </a>
         <button id="deactivateBtn" class="btn btn-ghost btn-sm hidden" data-i18n="pro_deactivate">Deactivate Key</button>
       </div>

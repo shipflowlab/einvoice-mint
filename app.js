@@ -46,7 +46,8 @@
 
   function formatMoney(n, curr = 'EUR') {
     if (n === null || n === undefined) return '—';
-    const sym = (curr === 'USD' || curr === 'CAD') ? '$' : curr === 'GBP' ? '£' : curr === 'CHF' ? 'CHF ' : '€';
+    const map = { USD: '$', CAD: '$', AUD: '$', GBP: '£', CHF: 'CHF ', AED: 'AED ', SAR: 'SAR ', EUR: '€' };
+    const sym = map[curr] || '€';
     const abs = Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     return n < 0 ? `-${sym}${abs}` : `${sym}${abs}`;
   }
@@ -72,7 +73,7 @@
     const fmt = formatFilter.value;
     const st = statusFilter.value;
     return allInvoices.filter((r) => {
-      if (fmt !== 'ALL' && r.format !== fmt) return false;
+      if (fmt !== 'ALL' && !String(r.format || '').startsWith(fmt)) return false;
       if (st === 'OK' && r.flags.length > 0) return false;
       if (st === 'FLAGGED' && r.flags.length === 0) return false;
       if (q) {
