@@ -46,7 +46,7 @@
 
   function formatMoney(n, curr = 'EUR') {
     if (n === null || n === undefined) return '—';
-    const sym = curr === 'USD' ? '$' : curr === 'GBP' ? '£' : '€';
+    const sym = (curr === 'USD' || curr === 'CAD') ? '$' : curr === 'GBP' ? '£' : curr === 'CHF' ? 'CHF ' : '€';
     const abs = Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     return n < 0 ? `-${sym}${abs}` : `${sym}${abs}`;
   }
@@ -104,18 +104,22 @@
     let vat = 0;
     let gross = 0;
     let flagged = 0;
+    const currCounts = {};
     for (const r of rows) {
       net += r.net || 0;
       vat += r.vat || 0;
       gross += r.gross || 0;
       if (r.flags.length > 0) flagged += 1;
+      const c = r.currency || 'EUR';
+      currCounts[c] = (currCounts[c] || 0) + 1;
     }
+    const kpiCurr = Object.keys(currCounts).sort((a, b) => currCounts[b] - currCounts[a])[0] || 'EUR';
 
     $('kpiCount').textContent = String(rows.length);
     $('kpiFiles').textContent = window.EInvoiceI18n.t('files_loaded').replace('{n}', String(loadedFiles.length));
-    $('kpiNet').textContent = formatMoney(net);
-    $('kpiVat').textContent = formatMoney(vat);
-    $('kpiGross').textContent = formatMoney(gross);
+    $('kpiNet').textContent = formatMoney(net, kpiCurr);
+    $('kpiVat').textContent = formatMoney(vat, kpiCurr);
+    $('kpiGross').textContent = formatMoney(gross, kpiCurr);
     $('kpiFlags').textContent = String(flagged);
 
     txBody.innerHTML = '';

@@ -270,9 +270,9 @@
     let invoiceNumber = '';
     for (const line of cleanLines) {
       const m = line.match(
-        /(?:facture\s*(?:n[°o]?|#)|invoice\s*(?:no\.?|number|n[°o]?|#)|rechnungs?(?:nummer|nr\.?)|numero\s+de\s+facture|n[°o]\s*(?:facture)?)\s*[:#]?\s*([A-Z0-9][A-Z0-9\-\/_]{2,24})/i
+        /\b(?:facture\s*(?:n[°o]?|#)|invoice\s*(?:no\.?|number|n[°o]?|#)|rechnungs?(?:nummer|nr\.?)|numero\s+de\s+facture|n[°o]\s*(?:facture)?)\s*[:#]?\s*([A-Z0-9][A-Z0-9\-\/_]{2,24})/i
       );
-      if (m && !/^(date|du|of|the|page|total|client)$/i.test(m[1])) {
+      if (m && /\d/.test(m[1]) && !/^(date|du|of|the|page|total|client)$/i.test(m[1])) {
         invoiceNumber = m[1].trim();
         break;
       }
@@ -306,11 +306,12 @@
 
     // Supplier (first clean company header line)
     let supplier = '';
-    const skipRe = /^(facture|invoice|rechnung|date|page\s*\d|bill\s*to|ship\s*to|client|destinataire|total|sous-total|subtotal|description|qty|quantit|http|www\.|tel[:\s]|phone|email|@)/i;
-    for (const line of cleanLines.slice(0, 12)) {
+    const skipRe = /^(facture|invoice|rechnung|date|page\s*\d|bill\s*to|ship\s*to|sold\s*to|vendu|client|destinataire|adresse|livraison|facturation|billing|shipping|exp[eé]di[eé]|num[eé]ro|t[eé]l[eé]phone|courriel|tps\b|tvq\b|gst\b|hst\b|vat\b|total|sous-total|subtotal|description|qty|quantit|http|www\.|tel[:\s]|phone|email|@)/i;
+    for (const line of cleanLines.slice(0, 14)) {
       if (line.length < 3 || line.length > 70) continue;
       if (skipRe.test(line)) continue;
-      if (/^\d{1,2}[-/.]\d{1,2}[-/.]\d{2,4}$/.test(line)) continue;
+      if (/^\d{1,2}[-/.]\d{1,2}[-/.]\d{2,4}/.test(line)) continue;
+      if (/^(?:FA|FAC|INV|RE|N)[-\s_]?\d+$/i.test(line)) continue;
       if (/^[\d\s.,€$£+-]+$/.test(line)) continue;
       if (/@/.test(line)) continue;
       supplier = line.replace(/\s{2,}/g, ' ').trim();
