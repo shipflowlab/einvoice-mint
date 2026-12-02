@@ -137,6 +137,254 @@
     throw new Error(`Unsupported XML schema (${rootName || 'unknown'})`);
   }
 
+  async function extractPdfTextLines(pdf) {
+    const lines = [];
+    const maxPages = Math.min(pdf.numPages || 1, 3);
+    for (let p = 1; p <= maxPages; p++) {
+      const page = await pdf.getPage(p);
+      const tc = await page.getTextContent();
+      const rows = [];
+      for (const item of tc.items || []) {
+        const str = String(item.str || '').trim();
+        if (!str) continue;
+        const tr = item.transform || [1, 0, 0, 1, 0, 0];
+        const x = Number(tr[4] || 0);
+        const y = Number(tr[5] || 0);
+        let row = rows.find((r) => Math.abs(r.y - y) <= 3.0);
+        if (!row) {
+          row = { y, items: [] };
+          rows.push(row);
+        }
+        row.items.push({ x, str });
+      }
+      rows.sort((a, b) => b.y - a.y);
+      for (const row of rows) {
+        row.items.sort((a, b) => a.x - b.x);
+        const joined = row.items.map((i) => i.str).join(' ').replace(/\s+/g, ' ').trim();
+        if (joined) lines.push(joined);
+      }
+    }
+    return lines;
+  }
+
+  function parseMoneyToken(raw) {
+    let s = String(raw || '').trim().replace(/[^\d.,\s-]/g, '').replace(/\s+/g, '');
+    if (!s) return null;
+    const neg = s.startsWith('-');
+    s = s.replace(/-/g, '');
+    const lastComma = s.lastIndexOf(',');
+    const lastDot = s.lastIndexOf('.');
+    if (lastComma > -1 && lastDot > -1) {
+      if (lastComma > lastDot) {
+        s = s.replace(/\./g, '').replace(',', '.');
+      } else {
+        s = s.replace(/,/g, '');
+      }
+    } else if (lastComma > -1) {
+      const decLen = s.length - lastComma - 1;
+      if (decLen === 2 || decLen === 3) {
+        s = s.replace(',', '.');
+      } else {
+        s = s.replace(/,/g, '');
+      }
+    } else if (lastDot > -1) {
+      const decLen = s.length - lastDot - 1;
+      if (decLen !== 2 && decLen !== 3 && decLen !== 1) {
+        s = s.replace(/\./g, '');
+      }
+    }
+    const n = parseFloat(s);
+    if (Number.isNaN(n)) return null;
+    return Number(((neg ? -1 : 1) * n).toFixed(2));
+  }
+
+  function extractAmountsFromLine(line) {
+    const cleaned = String(line || '').replace(/\b\d+(?:[.,]\d+)?\s*%/g, ' ');
+    const matches = cleaned.match(/(?:-?\d{1,3}(?:[\s.,]\d{3})+(?:[.,]\d{2,3})|-?\d+[.,]\d{2,3})/g) || [];
+    const nums = [];
+    for (const m of matches) {
+      const n = parseMoneyToken(m);
+      if (n !== null && Math.abs(n) < 100000000) {
+        nums.push(n);
+      }
+    }
+    return nums;
+  }
+
+  function parseFlexibleDate(str) {
+    const s = String(str || '');
+    let m = s.match(/\b(20\d{2})[-/.](\d{1,2})[-/.](\d{1,2})\b/);
+    if (m) return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
+
+    m = s.match(/\b(\d{1,2})[-/.](\d{1,2})[-/.](20\d{2})\b/);
+    if (m) {
+      const a = parseInt(m[1], 10);
+      const b = parseInt(m[2], 10);
+      const day = b > 12 ? b : a;
+      const mon = b > 12 ? a : b;
+      if (mon >= 1 && mon <= 12 && day >= 1 && day <= 31) {
+        return `${m[3]}-${String(mon).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+      }
+    }
+
+    const months = {
+      jan: '01', january: '01', janvier: '01', janv: '01', januar: '01',
+      feb: '02', february: '02', fevrier: '02', 'février': '02', 'fév': '02', februar: '02',
+      mar: '03', march: '03', mars: '03', 'märz': '03', marz: '03',
+      apr: '04', april: '04', avril: '04',
+      may: '05', mai: '05',
+      jun: '06', june: '06', juin: '06', juni: '06',
+      jul: '07', july: '07', juillet: '07', juil: '07', juli: '07',
+      aug: '08', august: '08', aout: '08', 'août': '08',
+      sep: '09', sept: '09', september: '09', septembre: '09',
+      oct: '10', october: '10', octobre: '10', oktober: '10',
+      nov: '11', november: '11', novembre: '11',
+      dec: '12', december: '12', decembre: '12', 'décembre': '12', 'déc': '12', dezember: '12',
+    };
+
+    m = s.match(/\b(\d{1,2})\s+([a-zA-Z\u00C0-\u017F]{3,10})\.?\s+(20\d{2})\b/i);
+    if (m && months[m[2].toLowerCase()]) {
+      return `${m[3]}-${months[m[2].toLowerCase()]}-${m[1].padStart(2, '0')}`;
+    }
+    m = s.match(/\b([a-zA-Z\u00C0-\u017F]{3,10})\.?\s+(\d{1,2}),?\s+(20\d{2})\b/i);
+    if (m && months[m[1].toLowerCase()]) {
+      return `${m[3]}-${months[m[1].toLowerCase()]}-${m[2].padStart(2, '0')}`;
+    }
+    return '';
+  }
+
+  function parsePdfInvoiceText(lines, fileName) {
+    const cleanLines = (lines || []).map((l) => String(l || '').trim()).filter(Boolean);
+    const fullText = cleanLines.join('\n');
+
+    // Currency
+    let currency = 'EUR';
+    if (/\bCAD\b|\bTPS\b|\bTVQ\b|\bGST\/HST\b|\bQuebec\b|\bMontr[eé]al\b/i.test(fullText)) currency = 'CAD';
+    else if (/\bUSD\b|\bUS\$/i.test(fullText)) currency = 'USD';
+    else if (/\bGBP\b|£/i.test(fullText)) currency = 'GBP';
+    else if (/\bTND\b|\bDT\b|\bMatricule\s+Fiscal\b/i.test(fullText)) currency = 'TND';
+    else if (/\bCHF\b/i.test(fullText)) currency = 'CHF';
+    else if (/\bEUR\b|€/i.test(fullText)) currency = 'EUR';
+    else if (/\$/.test(fullText)) currency = 'USD';
+
+    // Invoice Number
+    let invoiceNumber = '';
+    for (const line of cleanLines) {
+      const m = line.match(
+        /(?:facture\s*(?:n[°o]?|#)|invoice\s*(?:no\.?|number|n[°o]?|#)|rechnungs?(?:nummer|nr\.?)|numero\s+de\s+facture|n[°o]\s*(?:facture)?)\s*[:#]?\s*([A-Z0-9][A-Z0-9\-\/_]{2,24})/i
+      );
+      if (m && !/^(date|du|of|the|page|total|client)$/i.test(m[1])) {
+        invoiceNumber = m[1].trim();
+        break;
+      }
+    }
+    if (!invoiceNumber) {
+      const fnMatch = String(fileName || '').match(/(FAC[-_ ]?\d+|FA[-_ ]?\d+|INV[-_ ]?\d+|N\d{2,})/i);
+      if (fnMatch) invoiceNumber = fnMatch[1].replace(/\s+/g, '-');
+    }
+
+    // Dates
+    let issueDate = '';
+    let dueDate = '';
+    for (const line of cleanLines) {
+      const d = parseFlexibleDate(line);
+      if (!d) continue;
+      if (!dueDate && /(due\s*date|[eé]ch[eé]ance|payable\s*(?:le|avant|by)|f[aä]llig|vencimiento)/i.test(line)) {
+        dueDate = d;
+      } else if (!issueDate && /(date\s*(?:d['’]?\s*[eé]mission|facture|invoice)|issue\s*date|rechnungsdatum|fecha|date\b)/i.test(line)) {
+        issueDate = d;
+      } else if (!issueDate) {
+        issueDate = d;
+      }
+    }
+
+    // VAT / Tax ID
+    let vatId = '';
+    const euVat = fullText.match(/\b((?:DE|FR|BE|NL|ES|IT|AT|PT|LU|IE|PL|SE|DK|FI|GB)[A-Z0-9]{7,13})\b/);
+    const tpsMatch = fullText.match(/\b(?:TPS|GST|HST|TVQ|QST|NEQ)\s*(?:N[°o]?|#|:)?\s*([0-9]{6,12}(?:\s*(?:RT|TQ)\s*[0-9]{4})?)/i);
+    const mfMatch = fullText.match(/\b(?:MF|Matricule\s*Fiscal)\s*[:#]?\s*([0-9]{6,9}[A-Z0-9\/-]{1,6})/i);
+    if (euVat) vatId = euVat[1];
+    else if (tpsMatch) vatId = tpsMatch[1].replace(/\s+/g, '');
+    else if (mfMatch) vatId = mfMatch[1];
+
+    // Supplier (first clean company header line)
+    let supplier = '';
+    const skipRe = /^(facture|invoice|rechnung|date|page\s*\d|bill\s*to|ship\s*to|client|destinataire|total|sous-total|subtotal|description|qty|quantit|http|www\.|tel[:\s]|phone|email|@)/i;
+    for (const line of cleanLines.slice(0, 12)) {
+      if (line.length < 3 || line.length > 70) continue;
+      if (skipRe.test(line)) continue;
+      if (/^\d{1,2}[-/.]\d{1,2}[-/.]\d{2,4}$/.test(line)) continue;
+      if (/^[\d\s.,€$£+-]+$/.test(line)) continue;
+      if (/@/.test(line)) continue;
+      supplier = line.replace(/\s{2,}/g, ' ').trim();
+      break;
+    }
+
+    // Net, VAT, Gross
+    let net = null;
+    let vat = null;
+    let gross = null;
+    let taxSum = 0;
+    let hasTaxLine = false;
+
+    for (const line of cleanLines) {
+      const amounts = extractAmountsFromLine(line);
+      if (amounts.length === 0) continue;
+      const val = amounts[amounts.length - 1];
+
+      if (/(grand\s*total|total\s*(?:ttc|due|payable|brutto|inkl|general|invoice|amount)|montant\s*(?:total|ttc|[aà]\s*payer)|net\s*[aà]\s*payer|balance\s*due|gesamtbetrag|rechnungsbetrag|importe\s*total)/i.test(line)) {
+        if (gross === null || val >= gross) gross = val;
+      } else if (/(sous[\s-]*total|subtotal|total\s*(?:ht|net|hors\s*taxe|netto)|nettobetrag|base\s*imponible|tax[\s-]*exclusive)/i.test(line)) {
+        if (net === null) net = val;
+      } else if (/(?:\btva\b|\bmwst\b|\bvat\b|\btps\b|\btvq\b|\bgst\b|\bhst\b|\bi\.?v\.?a\.?\b|umsatzsteuer|taxe?s?\b)/i.test(line) && !/(?:total\s*ttc|hors\s*taxe|tax[\s-]*exclusive|vat\s*id|tva\s*intra)/i.test(line)) {
+        taxSum += val;
+        hasTaxLine = true;
+      }
+    }
+
+    if (hasTaxLine) {
+      vat = Number(taxSum.toFixed(2));
+    }
+
+    if (gross === null && net !== null && vat !== null) {
+      gross = Number((net + vat).toFixed(2));
+    } else if (net === null && gross !== null && vat !== null) {
+      net = Number((gross - vat).toFixed(2));
+    } else if (vat === null && gross !== null && net !== null && gross >= net) {
+      vat = Number((gross - net).toFixed(2));
+    }
+
+    if (gross === null && net === null) {
+      let maxAmt = null;
+      for (const line of cleanLines) {
+        if (/\btotal\b/i.test(line)) {
+          const amounts = extractAmountsFromLine(line);
+          if (amounts.length > 0) {
+            const v = amounts[amounts.length - 1];
+            if (maxAmt === null || v > maxAmt) maxAmt = v;
+          }
+        }
+      }
+      if (maxAmt !== null) gross = maxAmt;
+    }
+
+    return {
+      id: `${fileName}-${Math.random().toString(36).slice(2, 8)}`,
+      file: fileName,
+      format: 'PDF',
+      supplier,
+      vatId,
+      invoiceNumber,
+      issueDate,
+      dueDate,
+      currency,
+      net,
+      vat,
+      gross,
+      flags: ['NO_XML'],
+    };
+  }
+
   async function parsePdfAttachment(file) {
     if (!global.pdfjsLib) {
       throw new Error('pdf.js library not loaded');
@@ -154,21 +402,8 @@
         return parseXmlString(xmlText, file.name, 'PDF');
       }
     }
-    return {
-      id: `${file.name}-${Math.random().toString(36).slice(2, 8)}`,
-      file: file.name,
-      format: 'PDF',
-      supplier: '',
-      vatId: '',
-      invoiceNumber: '',
-      issueDate: '',
-      dueDate: '',
-      currency: 'EUR',
-      net: null,
-      vat: null,
-      gross: null,
-      flags: ['NO_XML'],
-    };
+    const lines = await extractPdfTextLines(pdf);
+    return parsePdfInvoiceText(lines, file.name);
   }
 
   async function parseInvoiceFile(file) {
@@ -265,6 +500,7 @@
     parseUBL,
     parseCII,
     parseXmlString,
+    parsePdfInvoiceText,
     parsePdfAttachment,
     parseInvoiceFile,
     auditInvoices,
