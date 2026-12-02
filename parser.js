@@ -262,7 +262,6 @@
     if (/\bCAD\b|\bTPS\b|\bTVQ\b|\bGST\/HST\b|\bQuebec\b|\bMontr[eé]al\b/i.test(fullText)) currency = 'CAD';
     else if (/\bUSD\b|\bUS\$/i.test(fullText)) currency = 'USD';
     else if (/\bGBP\b|£/i.test(fullText)) currency = 'GBP';
-    else if (/\bTND\b|\bDT\b|\bMatricule\s+Fiscal\b/i.test(fullText)) currency = 'TND';
     else if (/\bCHF\b/i.test(fullText)) currency = 'CHF';
     else if (/\bEUR\b|€/i.test(fullText)) currency = 'EUR';
     else if (/\$/.test(fullText)) currency = 'USD';
@@ -302,10 +301,8 @@
     let vatId = '';
     const euVat = fullText.match(/\b((?:DE|FR|BE|NL|ES|IT|AT|PT|LU|IE|PL|SE|DK|FI|GB)[A-Z0-9]{7,13})\b/);
     const tpsMatch = fullText.match(/\b(?:TPS|GST|HST|TVQ|QST|NEQ)\s*(?:N[°o]?|#|:)?\s*([0-9]{6,12}(?:\s*(?:RT|TQ)\s*[0-9]{4})?)/i);
-    const mfMatch = fullText.match(/\b(?:MF|Matricule\s*Fiscal)\s*[:#]?\s*([0-9]{6,9}[A-Z0-9\/-]{1,6})/i);
     if (euVat) vatId = euVat[1];
     else if (tpsMatch) vatId = tpsMatch[1].replace(/\s+/g, '');
-    else if (mfMatch) vatId = mfMatch[1];
 
     // Supplier (first clean company header line)
     let supplier = '';
