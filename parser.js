@@ -281,8 +281,8 @@
       }
     }
     if (!invoiceNumber) {
-      const fnMatch = String(fileName || '').match(/(FAC[-_ ]?\d+|FA[-_ ]?\d+|INV[-_ ]?\d+|N\d{2,})/i);
-      if (fnMatch) invoiceNumber = fnMatch[1].replace(/\s+/g, '-');
+      const fnMatch = String(fileName || '').match(/(FAC[\s\-_]*\d+|FA[\s\-_]*\d+|INV[\s\-_]*\d+|N\d{2,})/i);
+      if (fnMatch) invoiceNumber = fnMatch[1].replace(/\s*-\s*/g, '-').replace(/\s+/g, '-');
     }
 
     // Dates
@@ -316,7 +316,8 @@
       if (line.length < 3 || line.length > 70) continue;
       if (skipRe.test(line)) continue;
       if (/^\d{1,2}[-/.]\d{1,2}[-/.]\d{2,4}/.test(line)) continue;
-      if (/^(?:FA|FAC|INV|RE|N)[-\s_]?\d+$/i.test(line)) continue;
+      if (/^\d+[-\s\d]*(?:rue|av\.?|avenue|boul\.?|blvd\.?|street|st\.?|road|rd\.?|ch\.?|chemin)\b/i.test(line)) continue;
+      if (/^(?:FA|FAC|INV|RE|N)[\s\-_]*\d+$/i.test(line)) continue;
       if (/^[\d\s.,€$£+-]+$/.test(line)) continue;
       if (/@/.test(line)) continue;
       supplier = line.replace(/\s{2,}/g, ' ').trim();
