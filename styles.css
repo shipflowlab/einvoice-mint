@@ -329,6 +329,16 @@ th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
 html[dir="rtl"] th, html[dir="rtl"] td { text-align: right; }
 html[dir="rtl"] th.num, html[dir="rtl"] td.num { text-align: left; }
 
+a.brand-by {
+  color: inherit;
+  text-decoration: none;
+  transition: opacity 0.15s ease;
+}
+a.brand-by:hover {
+  text-decoration: underline;
+  opacity: 1;
+}
+
 /* Hover Tooltips */
 [data-tip] {
   position: relative;
